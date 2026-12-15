@@ -290,6 +290,7 @@ body[data-zone=boss] #mini{background:radial-gradient(circle at 50% 30%,#4b2a7a,
 'use strict';
 const CREDIT='민석쌤';
 const TNAME=CREDIT||'수수께끼 선생님';
+const TEACHER_PW='2580'; // 교사용 비밀번호 (바꾸려면 이 숫자만 고치세요)
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const KEY='robot-rules-guard-v2';
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1145,6 +1146,24 @@ $('#hBag').onclick=()=>{if(!S)return;snd('tap');const q=nextZone();
  <h3>🃏 규칙 카드</h3><div class="glist">${Object.keys(CARDS).map(id=>S.cards.includes(id)?`<div class="gi"><b>${CARDS[id].icon}</b>${CARDS[id].name}</div>`:'<div class="gi no"><b>❔</b>???</div>').join('')}</div>
  <h3>🏅 배지</h3><div class="glist">${Object.keys(BADGES).map(id=>S.badges.includes(id)?`<div class="gi"><b>${BADGES[id][0]}</b>${BADGES[id][1]}</div>`:'<div class="gi no"><b>❔</b>???</div>').join('')}</div>`;
  modal(html,'닫기');document.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{S.weapon=b.dataset.eq;save();snd('ok');$('#modal').classList.remove('on');toast(`⚔️ ${WPN[S.weapon].n} 장착!`)});const dx=$('#dexB');if(dx)dx.onclick=()=>{$('#modal').classList.remove('on');dexView()};const e=$('#eat');document.querySelectorAll('[data-eat]').forEach(b=>b.onclick=()=>{const k=b.dataset.eat;S.items[k]--;heal(k==='apple'?15:999);$('#modal').classList.remove('on');toast(`${ITM[k].i} HP가 회복됐다!`)})};
+
+/* =========== 교사용 메뉴 =========== */
+let tapN=0,tapT=0;
+$('.tlogo').addEventListener('click',()=>{const now=Date.now();tapN=now-tapT<1500?tapN+1:1;tapT=now;if(tapN>=5){tapN=0;teacherGate()}});
+function teacherGate(){const pw=prompt('🔒 교사용 비밀번호를 입력하세요');if(pw===null)return;if(pw.trim()!==TEACHER_PW){alert('비밀번호가 맞지 않아요.');return}teacherMenu()}
+function teacherMenu(){S=load()||S||fresh();const m=$('#modal');
+ m.innerHTML=`<div class="mbox box"><h2>👩‍🏫 교사용 메뉴</h2><p class="fdesc">이 기기의 기록만 바뀌어요. 시연하거나 진도가 늦은 학생을 도울 때 써요.</p>
+ <h3>🚀 바로 가기 (앞 단계는 깬 것으로 처리)</h3><div class="row" style="flex-wrap:wrap;gap:8px">${ORDER.map(z=>`<button class="pbtn b" data-tj="${z}" style="padding:6px 12px;font-size:16px">${BZ[z].name}</button>`).join('')}<button class="pbtn g" data-tj="end" style="padding:6px 12px;font-size:16px">📜 서약 카드 + 보너스 열기</button></div>
+ <h3>🥚 이스터에그 위치</h3><div class="ql">👨‍🏫 숨은 선생님: 바닷가 동쪽 끝 바위 4개 중 위에서 세 번째가 가짜 바위 → 방향키로 밀고 동굴로<br>🌳 비밀 정원: 숲길(가운데 큰길) 동쪽 끝에서 방향키로 →, → 그다음 ↑ 4번<br>🎮 비밀 주문: 마을에서 ↑↑↓↓←→←→ (방향 버튼도 돼요)<br>🎣 연못 낚시: 숲속 공터의 연못을 10번 누르기<br>🧩 규칙 칩 조각: 노룰 박사 탑 오른쪽 위 구석 · 숲 북쪽 풀숲 길 끝 · 비밀 정원 · 선생님 동굴 · 노트 할머니 왼쪽 아래<br>🤖 이웃 마을 손님: 바닷가 부두 끝</div>
+ <div class="row" style="margin-top:14px"><button class="pbtn r" id="tReset">🗑️ 이 기기 기록 지우기</button><button class="pbtn w" id="tClose">닫기</button></div></div>`;
+ m.classList.add('on');
+ m.querySelectorAll('[data-tj]').forEach(b=>b.onclick=()=>tJump(b.dataset.tj));
+ $('#tClose').onclick=()=>m.classList.remove('on');
+ $('#tReset').onclick=()=>{if(!confirm('이 기기의 게임 기록을 모두 지울까요?'))return;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}
+function tJump(z){const CF={stage:'obey',patrol:'fair',harbor:'check',exam:'honest'};S.intro=true;
+ if(z==='end'){ORDER.forEach(k=>S.cleared[k]=true);S.cards=['obey','fair','check','honest'];S.party=['zero']}
+ else{const i=ORDER.indexOf(z);S.cleared={};ORDER.slice(0,i).forEach(k=>S.cleared[k]=true);S.cards=ORDER.slice(0,i).map(k=>CF[k]);S.party=i>=4?['zero']:[];const b=BZ[z];S.pos={x:b.door,y:b.y+b.h+1}}
+ S.free=false;S.hp=maxHP();save();$('#modal').classList.remove('on');toast('👩‍🏫 교사용: '+(z==='end'?'서약 카드로 이동해요':BZ[z].name+' 앞으로 이동해요'));startGame()}
 
 /* =========== 시작 =========== */
 function restart(){if(!confirm('처음부터 다시 할까요? 지금까지의 기록이 지워져요.'))return;try{localStorage.removeItem(KEY)}catch(e){}location.reload()}
